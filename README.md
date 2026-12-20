@@ -31,14 +31,18 @@ chmod +x scripts/install.sh
 ./scripts/install.sh
 ```
 
+The installer uses `pipx` (Kali default) and links `zseeker` into `/usr/local/bin` so `sudo zseeker ...` works.
+
 Manual:
 
 ```bash
 git clone https://github.com/zseeker0/zseeker-red.git
 cd zseeker-red
-python3 -m pip install --user -e .
+pipx install -e .   # preferred
+# or: python3 -m pip install --user -e .
 zseeker deps check
 zseeker deps install --yes
+sudo ln -sf "$(which zseeker)" /usr/local/bin/zseeker  # if sudo can't find it
 ```
 
 The installer also downloads `linpeas.sh` and `winPEASx64.exe` into `payloads/` (not vendored in git).
@@ -132,6 +136,25 @@ pip install -e ".[dev]"
 ruff check .
 pytest -q
 ```
+
+## Troubleshooting
+
+- **`sudo: zseeker: command not found`** — sudo drops `~/.local/bin` from PATH.
+  ```bash
+  sudo ln -sf "$(which zseeker)" /usr/local/bin/zseeker
+  # or: sudo "$(which zseeker)" <target> ...
+  ```
+- **`ModuleNotFoundError: No module named 'zseeker'` under sudo** — broken old pip shim.
+  ```bash
+  rm -f ~/.local/bin/zseeker
+  pipx install -e . --force
+  sudo ln -sf "$(readlink -f ~/.local/bin/zseeker 2>/dev/null || echo /home/$USER/.local/share/pipx/venvs/zseeker-red/bin/zseeker)" /usr/local/bin/zseeker
+  ```
+- Run scans from an engagement dir so `out/` is created there:
+  ```bash
+  mkdir -p ~/engagements/target && cd ~/engagements/target
+  sudo zseeker <target> --profile quick --web --report
+  ```
 
 ## Legal
 

@@ -20,10 +20,35 @@ fi
 
 info "Installing zseeker (editable)"
 cd "$ROOT"
+
+# remove broken old shim that points to system python (causes ModuleNotFoundError under sudo)
+if [[ -f "$HOME/.local/bin/zseeker" ]] && ! head -1 "$HOME/.local/bin/zseeker" | grep -q "pipx/venvs"; then
+  warn "Removing broken zseeker shim from ~/.local/bin (system-python stub)"
+  rm -f "$HOME/.local/bin/zseeker"
+fi
+# remove stale pip --user editable install if present (conflicts with pipx)
+python3 -m pip uninstall -y zseeker-red --break-system-packages >/dev/null 2>&1 || true
+
 if command -v pipx >/dev/null 2>&1; then
-  pipx install -e . 2>/dev/null || python3 -m pip install --user -e .
+  pipx install -e . --force
+  ZSEEKER_BIN="$(command -v zseeker || true)"
+  if [[ -z "$ZSEEKER_BIN" && -x "$HOME/.local/share/pipx/venvs/zseeker-red/bin/zseeker" ]]; then
+    ZSEEKER_BIN="$HOME/.local/share/pipx/venvs/zseeker-red/bin/zseeker"
+  fi
+  # make sudo zseeker work (sudo drops ~/.local/bin from PATH)
+  if [[ -n "$ZSEEKER_BIN" ]]; then
+    if [[ "$(id -u)" -eq 0 ]]; then
+      ln -sf "$ZSEEKER_BIN" /usr/local/bin/zseeker && ok "Linked zseeker -> /usr/local/bin/zseeker (sudo works)"
+    elif command -v sudo >/dev/null 2>&1; then
+      sudo ln -sf "$ZSEEKER_BIN" /usr/local/bin/zseeker && ok "Linked zseeker -> /usr/local/bin/zseeker (sudo works)"         || warn "Could not link /usr/local/bin/zseeker. Run: sudo ln -sf \"$ZSEEKER_BIN\" /usr/local/bin/zseeker"
+    else
+      warn "No sudo; add to PATH or run: $ZSEEKER_BIN"
+    fi
+  fi
 else
+  warn "pipx not found; falling back to pip --user (sudo may not see it)"
   python3 -m pip install --user -e .
+  warn "If 'sudo zseeker' fails, run: sudo env \"PATH=$PATH\" zseeker ..."
 fi
 
 # Ensure local bin is visible for this shell hint
