@@ -39,7 +39,9 @@ def _migrate(con: sqlite3.Connection) -> None:
     cols = {r[1] for r in con.execute("PRAGMA table_info(creds)")}
     if "key_path" not in cols:
         con.execute("ALTER TABLE creds ADD COLUMN key_path TEXT")
-        con.commit()
+    # Scrub secrets written by earlier application versions.
+    con.execute("UPDATE creds SET password='', key_path='' WHERE password!='' OR key_path!=''")
+    con.commit()
 
 
 def reset() -> None:
