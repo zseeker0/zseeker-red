@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import os
 import re
 import shlex
@@ -6,7 +8,6 @@ import subprocess
 import sys
 import threading
 import time
-from pathlib import Path
 
 from . import state
 from .logger import OUT, log
@@ -19,7 +20,7 @@ def have(binary: str) -> bool:
 def lhost(target: str) -> str:
     """Best local source IP for reaching target."""
     try:
-        out = subprocess.run(["ip", "route", "get", target], capture_output=True, text=True, timeout=10).stdout
+        out = subprocess.run(["ip", "route", "get", target], check=False, capture_output=True, text=True, timeout=10).stdout
     except OSError:
         return "127.0.0.1"
     m = re.search(r"src\s+([\d.]+)", out)
@@ -112,7 +113,7 @@ def run(cmd: str, name: str = "cmd", timeout: int = 1200, save: bool = True,
             proc.kill()
             try:
                 out, err = proc.communicate(timeout=5)
-            except Exception:
+            except (subprocess.TimeoutExpired, OSError):
                 out, err = "", ""
             status = "interrupted"
             status_ref["status"] = status
