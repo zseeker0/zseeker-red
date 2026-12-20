@@ -25,13 +25,13 @@ def discover(target: str, port: int, wordlist: Path, threads: int = 40) -> None:
     base = f"{scheme}://{target}:{port}"
     run(
         f"ffuf -u {base}/FUZZ -w {wordlist} -mc 200,204,301,302,307,401,403 "
-        f"-t {threads} -of csv -o out/ffuf_{port}.csv -s",
+        f"-t {threads} -of csv -o out/ffuf_{port}.csv",
         f"ffuf_{port}", timeout=2400, ip=target, port=port, kind="web",
     )
     # vhost fuzz (filter size 0 as baseline; noisy on some hosts so logged but non-fatal)
     run(
         f"ffuf -u {base}/ -H Host:FUZZ.{target} -w {wordlist} -mc 200,301,302,401,403 "
-        f"-fs 0 -t {threads} -s",
+        f"-fs 0 -t {threads}",
         f"vhost_{port}", timeout=2400, ip=target, port=port, kind="web",
     )
 
