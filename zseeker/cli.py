@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 import argparse
+import getpass
 import json
 import sys
 from pathlib import Path
@@ -196,13 +199,22 @@ def main(argv: list[str] | None = None) -> int:
     # Privesc
     if args.privesc:
         if not args.privesc_pass and not args.privesc_key:
-            log.error("--privesc requires --privesc-pass or --privesc-key")
-            return 1
+            if not sys.stdin.isatty():
+                log.error("use --privesc-key or run interactively to enter the SSH password securely")
+                return 1
+            args.privesc_pass = getpass.getpass("SSH password: ")
+            if not args.privesc_pass:
+                log.error("empty SSH password; aborting")
+                return 1
         # make sure payload exists
         payload = Path("payloads/linpeas.sh")
         if not payload.exists():
             log.warning("payloads/linpeas.sh missing. Run: ./scripts/install.sh  (or download it)")
-        proc = privesc.serve("payloads", args.lport)
+        bind_host = privesc.lhost(args.target)
+        if bind_host == "127.0.0.1":
+            log.error("could not determine a reachable local interface; refusing to expose payload server")
+            return 1
+        proc = privesc.serve("payloads", args.lport, bind_host=bind_host)
         try:
             text = privesc.deliver_and_run(
                 args.target, args.privesc,
@@ -212,7 +224,12 @@ def main(argv: list[str] | None = None) -> int:
                 ssh_port=args.ssh_port,
             )
             if text:
-                (OUT / "privesc.txt").write_text(text)
+                privesc_path = OUT / "privesc.txt"
+                privesc_path.write_text(text)
+                try:
+                    privesc_path.chmod(0o600)
+                except OSError:
+                    pass
                 hits = privesc.parse(text)
                 privesc.report(hits)
                 if args.loot:

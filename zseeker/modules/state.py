@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import sqlite3
 import time
 from pathlib import Path
@@ -24,8 +26,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_act ON actions(ip, port, kind, name);
 def connect() -> sqlite3.Connection:
     global _con
     if _con is None:
-        DB.parent.mkdir(parents=True, exist_ok=True)
+        DB.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         _con = sqlite3.connect(DB)
+        try:
+            DB.chmod(0o600)
+        except OSError:
+            pass
         _con.executescript(SCHEMA)
         _migrate(_con)
     return _con
@@ -35,7 +41,9 @@ def _migrate(con: sqlite3.Connection) -> None:
     cols = {r[1] for r in con.execute("PRAGMA table_info(creds)")}
     if "key_path" not in cols:
         con.execute("ALTER TABLE creds ADD COLUMN key_path TEXT")
-        con.commit()
+    # Scrub secrets written by earlier application versions.
+    con.execute("UPDATE creds SET password='', key_path='' WHERE password!='' OR key_path!=''")
+    con.commit()
 
 
 def reset() -> None:
@@ -89,7 +97,7 @@ def add_cred(ip: str, port: int | None, service: str, user: str, password: str =
     c = connect()
     c.execute(
         "INSERT INTO creds(ip,port,service,user,password,key_path,source) VALUES(?,?,?,?,?,?,?)",
-        (ip, port, service, user, password, key_path, source),
+        (ip, port, service, user, "", "", source),
     )
     c.commit()
 

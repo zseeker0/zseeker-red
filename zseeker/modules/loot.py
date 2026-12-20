@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import re
 from pathlib import Path
 
@@ -7,7 +9,7 @@ from .logger import log
 THM = re.compile(r"THM\{[^}\n]{1,120}\}")
 HTB = re.compile(r"HTB\{[^}\n]{1,120}\}")
 HEX32 = re.compile(r"\b[a-f0-9]{32}\b")
-NAMED = re.compile(r"^(?:user|root|flag|local|proof)[\w.-]*\.txt$", re.I)
+NAMED = re.compile(r"^(?:user|root|flag|local|proof)[\w.-]*\.txt$", re.IGNORECASE)
 INTERESTING_NAME = re.compile(r"(flag|user|root|proof|password|cred|secret|id_rsa|\.kdbx|\.ovpn|todo|note)", re.I)
 
 
