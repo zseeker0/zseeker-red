@@ -1,3 +1,5 @@
+import ipaddress
+import re
 import subprocess
 from pathlib import Path
 
@@ -44,10 +46,23 @@ def add_vhost(hostname: str, target_ip: str) -> None:
     except OSError:
         log.warning("cannot read /etc/hosts")
         return
+    try:
+        ipaddress.ip_address(target_ip)
+    except ValueError:
+        log.warning("invalid target IP for hosts entry: %s", target_ip)
+        return
+    if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?", hostname):
+        log.warning("invalid hostname: %s", hostname)
+        return
     entry = f"{target_ip} {hostname}"
-    if hostname in current:
+    if any(hostname in line.split() for line in current.splitlines() if not line.lstrip().startswith("#")):
         log.info("vhost already present: %s", hostname)
         return
-    cmd = f"echo '{entry}' | sudo tee -a /etc/hosts"
     log.info("adding vhost: %s", entry)
-    subprocess.run(cmd, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        result = subprocess.run(["sudo", "tee", "-a", str(hosts)], input=entry + chr(10), text=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, check=False)
+    except OSError as exc:
+        log.warning("could not add vhost: %s", exc)
+        return
+    if result.returncode:
+        log.warning("could not add vhost (sudo/tee exit %s)", result.returncode)
