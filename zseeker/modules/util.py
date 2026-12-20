@@ -121,7 +121,11 @@ def run(cmd: str, name: str = "cmd", timeout: int = 1200, save: bool = True,
             if ip:
                 state.end_action(ip, kind, name, status)
             if save:
-                OUT.mkdir(parents=True, exist_ok=True)
+                OUT.mkdir(parents=True, exist_ok=True, mode=0o700)
+        try:
+            OUT.chmod(0o700)
+        except OSError:
+            pass
                 (OUT / f"{name}.txt").write_text((out or "") + "\n--- stderr ---\n" + (err or "") + "\n[interrupted]\n")
             log.warning("interrupted: %s", name)
             raise
@@ -146,6 +150,10 @@ def run(cmd: str, name: str = "cmd", timeout: int = 1200, save: bool = True,
     if save:
         OUT.mkdir(parents=True, exist_ok=True)
         (OUT / f"{name}.txt").write_text(out + "\n--- stderr ---\n" + err)
+        try:
+            (OUT / f"{name}.txt").chmod(0o600)
+        except OSError:
+            pass
 
     if status == "timeout":
         log.error("timeout after %ss: %s", timeout, name)
