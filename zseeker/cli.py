@@ -202,7 +202,11 @@ def main(argv: list[str] | None = None) -> int:
         payload = Path("payloads/linpeas.sh")
         if not payload.exists():
             log.warning("payloads/linpeas.sh missing. Run: ./scripts/install.sh  (or download it)")
-        proc = privesc.serve("payloads", args.lport)
+        bind_host = privesc.lhost(args.target)
+        if bind_host == "127.0.0.1":
+            log.error("could not determine a reachable local interface; refusing to expose payload server")
+            return 1
+        proc = privesc.serve("payloads", args.lport, bind_host=bind_host)
         try:
             text = privesc.deliver_and_run(
                 args.target, args.privesc,
@@ -212,7 +216,12 @@ def main(argv: list[str] | None = None) -> int:
                 ssh_port=args.ssh_port,
             )
             if text:
-                (OUT / "privesc.txt").write_text(text)
+                privesc_path = OUT / "privesc.txt"
+                privesc_path.write_text(text)
+                try:
+                    privesc_path.chmod(0o600)
+                except OSError:
+                    pass
                 hits = privesc.parse(text)
                 privesc.report(hits)
                 if args.loot:
