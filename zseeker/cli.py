@@ -1,4 +1,5 @@
 import argparse
+import getpass
 import json
 import sys
 from pathlib import Path
@@ -196,8 +197,13 @@ def main(argv: list[str] | None = None) -> int:
     # Privesc
     if args.privesc:
         if not args.privesc_pass and not args.privesc_key:
-            log.error("--privesc requires --privesc-pass or --privesc-key")
-            return 1
+            if not sys.stdin.isatty():
+                log.error("use --privesc-key or run interactively to enter the SSH password securely")
+                return 1
+            args.privesc_pass = getpass.getpass("SSH password: ")
+            if not args.privesc_pass:
+                log.error("empty SSH password; aborting")
+                return 1
         # make sure payload exists
         payload = Path("payloads/linpeas.sh")
         if not payload.exists():
