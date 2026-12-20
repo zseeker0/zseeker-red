@@ -6,13 +6,13 @@ import time
 from pathlib import Path
 
 from . import state
-from .logger import OUT, log
+from .logger import log
 from .util import lhost, run
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 # match owner-SUID bit (4th char = 's' or 'S') in ls -l style lines
-SUID = re.compile(r"^-..[sS]\S*\s+.*?(/\S+)\s*$", re.M)
-CAPS = re.compile(r"(/[^\s]+)\s*[=|].*?(cap_\w+[\w,+]*)", re.I)
+SUID = re.compile(r"^-..[sS]\S*\s+.*?(/\S+)\s*$", re.MULTILINE)
+CAPS = re.compile(r"(/[^\s]+)\s*[=|].*?(cap_\w+[\w,+]*)", re.IGNORECASE)
 SUDO = re.compile(r"\((?:ALL|root)[^)]*\)\s*(?:NOPASSWD:\s*)?(.*)")
 CRON = re.compile(r"^\s*[\d*/,-]+\s+[\d*/,-]+\s+[\d*/,-]+\s+[\d*/,-]+\s+[\d*/,-]+\s+\S+\s+(.+)$", re.M)
 PASSWD_IN_FILE = re.compile(r"(?:password|passwd|pwd)\s*[:=]\s*['\"]?([^\s'\"]{4,})", re.I)
