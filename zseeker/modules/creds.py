@@ -1,8 +1,8 @@
 import re
 
+from . import state
 from .logger import log
 from .util import run
-from . import state
 
 
 def spray(target: str, port: int, service: str, userlist: str, passlist: str) -> list[tuple[str, str]]:
