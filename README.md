@@ -139,10 +139,11 @@ pytest -q
 
 ## Troubleshooting
 
-- **`sudo: zseeker: command not found`** — sudo drops `~/.local/bin` from PATH.
+- **`sudo: zseeker: command not found`** — sudo drops `~/.local/bin` from PATH (Kali secure_path also excludes `/usr/local/bin`).
   ```bash
-  sudo ln -sf "$(which zseeker)" /usr/local/bin/zseeker
-  # or: sudo "$(which zseeker)" <target> ...
+  sudo ln -sf "$(readlink -f "$(which zseeker)")" /usr/bin/zseeker
+  # or run directly:
+  sudo "$(readlink -f "$(which zseeker)")" <target> --profile quick --web --report
   ```
 - **`ModuleNotFoundError: No module named 'zseeker'` under sudo** — broken old pip shim.
   ```bash
