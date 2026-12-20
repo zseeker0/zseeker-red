@@ -8,7 +8,7 @@ Sudo version 1.8.31
 /usr/bin/python3.8 = cap_setuid,cap_net_bind_service+eip
 User www-data may run the following commands on host:
     (ALL : ALL) NOPASSWD: /usr/bin/awk
-/home/user/.ssh/id_rsa: -----BEGIN OPENSSH PRIVATE KEY-----
+/home/user/.ssh/id_rsa: -----BEGIN OPENSSH PRIVATE KEY----- (test fixture)
 password = hunter2
 /etc/exports: /srv/share *(rw,no_root_squash)
 """
