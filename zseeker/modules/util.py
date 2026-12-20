@@ -122,11 +122,16 @@ def run(cmd: str, name: str = "cmd", timeout: int = 1200, save: bool = True,
                 state.end_action(ip, kind, name, status)
             if save:
                 OUT.mkdir(parents=True, exist_ok=True, mode=0o700)
-        try:
-            OUT.chmod(0o700)
-        except OSError:
-            pass
-                (OUT / f"{name}.txt").write_text((out or "") + "\n--- stderr ---\n" + (err or "") + "\n[interrupted]\n")
+                try:
+                    OUT.chmod(0o700)
+                except OSError:
+                    pass
+                interrupted_path = OUT / f"{name}.txt"
+                interrupted_path.write_text((out or "") + "\\n--- stderr ---\\n" + (err or "") + "\\n[interrupted]\\n")
+                try:
+                    interrupted_path.chmod(0o600)
+                except OSError:
+                    pass
             log.warning("interrupted: %s", name)
             raise
         else:
