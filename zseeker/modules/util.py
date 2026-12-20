@@ -108,10 +108,29 @@ def run(cmd: str, name: str = "cmd", timeout: int = 1200, save: bool = True,
             proc.kill()
             out, err = proc.communicate()
             status = "timeout"
+        except KeyboardInterrupt:
+            proc.kill()
+            try:
+                out, err = proc.communicate(timeout=5)
+            except Exception:
+                out, err = "", ""
+            status = "interrupted"
+            status_ref["status"] = status
+            stop.set()
+            spinner.join(timeout=2)
+            if ip:
+                state.end_action(ip, kind, name, status)
+            if save:
+                OUT.mkdir(parents=True, exist_ok=True)
+                (OUT / f"{name}.txt").write_text((out or "") + "\n--- stderr ---\n" + (err or "") + "\n[interrupted]\n")
+            log.warning("interrupted: %s", name)
+            raise
         else:
             status = "done" if proc.returncode == 0 else "failed"
         out = out or ""
         err = err or ""
+    except KeyboardInterrupt:
+        raise
     except OSError as e:
         log.error("exec error: %s (%s)", cmd, e)
         status = "error"
@@ -130,6 +149,13 @@ def run(cmd: str, name: str = "cmd", timeout: int = 1200, save: bool = True,
 
     if status == "timeout":
         log.error("timeout after %ss: %s", timeout, name)
+    if status == "failed":
+        # show a useful hint (ffuf etc. often only prints to stderr)
+        tail = [l for l in (err or "").splitlines() if l.strip()][-3:]
+        if not tail:
+            tail = [l for l in (out or "").splitlines() if l.strip()][-3:]
+        for line in tail:
+            log.warning("  %s", line[:300])
 
     for line in out.splitlines()[:40]:
         log.debug("  %s", line)
