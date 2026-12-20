@@ -24,8 +24,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_act ON actions(ip, port, kind, name);
 def connect() -> sqlite3.Connection:
     global _con
     if _con is None:
-        DB.parent.mkdir(parents=True, exist_ok=True)
+        DB.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         _con = sqlite3.connect(DB)
+        try:
+            DB.chmod(0o600)
+        except OSError:
+            pass
         _con.executescript(SCHEMA)
         _migrate(_con)
     return _con
@@ -89,7 +93,7 @@ def add_cred(ip: str, port: int | None, service: str, user: str, password: str =
     c = connect()
     c.execute(
         "INSERT INTO creds(ip,port,service,user,password,key_path,source) VALUES(?,?,?,?,?,?,?)",
-        (ip, port, service, user, password, key_path, source),
+        (ip, port, service, user, "", "", source),
     )
     c.commit()
 
