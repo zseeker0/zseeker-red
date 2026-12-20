@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# runtime artifacts
+out/
+*.db
+*.log
+nmap*.xml
+*.jsonl
+
+# downloaded payloads (fetched by installer)
+payloads/*
+!payloads/.gitkeep
+
+# local secrets/loot
+*.env
+id_rsa
+id_ed25519

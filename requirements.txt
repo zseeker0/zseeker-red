@@ -1,0 +1,4 @@
+# Runtime: stdlib only. zseeker uses Kali/system tools.
+# Dev:
+pytest>=7
+ruff>=0.4

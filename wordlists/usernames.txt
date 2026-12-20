@@ -1,0 +1,13 @@
+admin
+administrator
+root
+user
+guest
+test
+ubuntu
+kali
+www-data
+svc
+backup
+robot
+elliot
