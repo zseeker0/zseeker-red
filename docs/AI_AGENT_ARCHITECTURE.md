@@ -2,7 +2,7 @@
 
 **Status:** Proposed architecture; documentation only  
 **Branch:** `ai/agent-architecture`  
-**Baseline:** `main` at the time this document was created  
+**Baseline:** `main` after security-hardening PR #1 was merged (`49eb4a889a26c7033eb9f059662ed04b84404260`)  
 **Implementation status:** Not implemented
 
 ## 1. Purpose
@@ -200,22 +200,24 @@ Integration principles:
 
 ## 6. Security baseline findings to resolve before AI execution
 
-The repository audit found issues that must be addressed and regression-tested before adding any AI-controlled execution:
-- On `main`, `zseeker/modules/privesc.py` starts its temporary HTTP server bound to `0.0.0.0`.
-- On `main`, SSH uses `StrictHostKeyChecking=no` and disables the known-hosts file.
-- On `main`, `zseeker/modules/webscan.py` builds a shell command and calls subprocess with `shell=True` for hosts-file updates.
-- The current state database schema stores credential fields; credential retention and report/log redaction need an explicit review.
-- Existing CI is failing at Ruff, so pytest and CLI smoke are skipped in the affected jobs.
+The first-pass security hardening is now merged to `main` in PR #1 (merge commit `49eb4a889a26c7033eb9f059662ed04b84404260`). It addressed the previously observed findings:
+- The temporary payload HTTP server is bound to the selected local interface and refuses an all-interface bind.
+- SSH host-key verification is restored with `StrictHostKeyChecking=accept-new`; the normal known-hosts file is retained.
+- Hosts-file updates validate the hostname/IP and use an argument-list subprocess call rather than a shell pipeline.
+- Discovered passwords and private-key paths are no longer persisted; older stored secret values are scrubbed during migration.
+- Output, state, and log permissions are restricted on POSIX systems, and SSH passwords are prompted without terminal echo.
 
-A separate draft PR, #1 (`security/hardening-first-pass`), attempts to address several of these issues. It is not merged. Its latest observed CI run failed at Ruff with 25 findings; the test stage was skipped. Review that branch independently before merging or basing implementation on it. Do not assume its fixes are validated.
+These changes reduce the identified risks but do not replace regression tests or a separate review of any future agent execution feature.
+
+The previous PR #2 CI run (run `50634440284`, 20 December 2026) tested an older merge ref before PR #1 was merged. Ruff reported 34 findings, including missing postponed annotations, unused imports, missing explicit `check=` arguments, broad exception handling, and the then-existing shell-based hosts-file call. The test and CLI-smoke steps were skipped because lint failed. Treat that run as historical, not as validation of the current `main`; rerun CI against the updated base. Do not apply Ruff's unsafe fixes blindly.
 
 ## 7. Implementation roadmap
 
 ### Milestone 0 — Baseline and security
 - Resolve Ruff findings without blind unsafe autofixes.
 - Run the full test matrix and CLI smoke test.
-- Review and validate the existing security-hardening PR.
-- Add regression tests for secret handling, host-key verification, server binding, and safe subprocess use.
+- Security-hardening PR #1 is merged; add and maintain regression tests for secret handling, host-key verification, server binding, and safe subprocess use.
+- Re-run the CI matrix against the current `main` and resolve any remaining lint/test failures.
 
 ### Milestone 1 — Contracts and evidence
 - Define versioned evidence/finding/action schemas.
