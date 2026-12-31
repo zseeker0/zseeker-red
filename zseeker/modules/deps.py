@@ -9,7 +9,7 @@ import os
 import re
 import shutil
 import subprocess
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from .logger import log
@@ -51,7 +51,7 @@ REGISTRY: dict[str, Tool] = {
 
 def _run(cmd: list[str], timeout: int = 120) -> tuple[int, str]:
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=timeout)
         return p.returncode, (p.stdout or "") + (p.stderr or "")
     except (subprocess.TimeoutExpired, OSError) as e:
         return 1, str(e)
@@ -92,7 +92,7 @@ def _which(bin_name: str) -> str | None:
 
 def _version(binary: str) -> str | None:
     for flag in ("--version", "-version", "-V", "version"):
-        rc, out = _run([binary, flag], timeout=15)
+        _rc, out = _run([binary, flag], timeout=15)
         if not out.strip():
             continue
         m = re.search(r"(\d+\.\d+(?:\.\d+)?)", out)
@@ -181,7 +181,7 @@ def _pip_install(pkg: str) -> bool:
     # newer distros may need --break-system-packages for user installs; only use as last resort
     candidates.append(["python3", "-m", "pip", "install", "--user", "--break-system-packages", pkg])
     for cmd in candidates:
-        rc, out = _run(cmd, timeout=900)
+        rc, _out = _run(cmd, timeout=900)
         if rc == 0:
             return True
         log.debug("pip attempt failed: %s", cmd)
@@ -203,9 +203,8 @@ def install(name: str, auto: bool = False) -> bool:
         log.warning("not on Kali; will still try apt/upstream for %s", name)
 
     # 1) apt (Kali-first)
-    if tool.apt and has_apt() and _apt_candidate(tool.apt):
-        if _apt_install(tool.apt) and probe(name)["status"] == "ok":
-            return True
+    if tool.apt and has_apt() and _apt_candidate(tool.apt) and _apt_install(tool.apt) and probe(name)["status"] == "ok":
+        return True
 
     # 2) upstream fallbacks
     if tool.go_pkg and _go_install(tool.go_pkg) and probe(name)["status"] == "ok":

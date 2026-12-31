@@ -34,7 +34,7 @@ def write(host: dict, steps: list[dict]) -> Path:
 
     lines += [
         "", "## Credentials", "",
-        "- (see out/state.db / session.log)", "",
+        "- Credentials are not persisted in the database or report; provide them securely at runtime.", "",
         "## Notes / Loot", "",
         "- ", "",
         "## Privesc", "",

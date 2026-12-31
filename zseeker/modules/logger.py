@@ -6,13 +6,22 @@ OUT = Path("out")
 
 
 def _build() -> logging.Logger:
-    OUT.mkdir(parents=True, exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True, mode=0o700)
+    try:
+        OUT.chmod(0o700)
+    except OSError:
+        pass
     fmt = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s", "%H:%M:%S")
     log = logging.getLogger("zseeker")
     log.setLevel(logging.DEBUG)
     if log.handlers:
         return log
-    fh = logging.FileHandler(OUT / "session.log")
+    log_path = OUT / "session.log"
+    fh = logging.FileHandler(log_path)
+    try:
+        log_path.chmod(0o600)
+    except OSError:
+        pass
     fh.setFormatter(fmt)
     fh.setLevel(logging.DEBUG)
     sh = logging.StreamHandler(sys.stdout)

@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 
 from . import state
 from .logger import OUT, log
