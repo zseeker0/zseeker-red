@@ -83,7 +83,7 @@ def run(cmd: str, name: str = "cmd", timeout: int = 1200, save: bool = True,
         return ""
 
     if ip:
-        state.start_action(ip, port, kind, name, cmd)
+        state.start_action(ip, port, kind, name, argv[0])
 
     out = ""
     err = ""
